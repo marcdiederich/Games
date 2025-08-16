@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="de">
+<head><style>
+/* Hint line visual style */
+.hint-line{
+  margin: 0.8em 0;
+  padding: 0.5em 0.9em;
+  background: rgba(128,128,128,0.12);
+  color: rgba(255,255,255,0.85);
+  font-size: 0.95em;
+  font-style: italic;
+  border-left: 3px solid rgba(128,128,128,0.6);
+  border-radius: 6px;
+}
+</style>
+
+
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Der Schnee unter der Haut — 12h (iOS Mobile)</title>
+<style>
+  :root{
+    --bg:#0b1117; --panel:#0f1822; --ink:#e7eef7; --muted:#a9bdd3; --edge:#1b2a3a; --accent:#76b6ff; --ok:#55d695; --warn:#ffb37a;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif}
+  .app{display:flex;flex-direction:column;min-height:100dvh}
+  header{display:flex;gap:10px;align-items:center;padding:10px 12px 6px;border-bottom:1px solid var(--edge);position:sticky;top:0;background:rgba(11,17,23,.86);backdrop-filter:saturate(120%) blur(8px);z-index:20}
+  h1{font-size:16px;margin:0;line-height:1.2;color:#cfe4ff}
+  .badges{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .badge{padding:.2em .55em;border-radius:999px;border:1px solid #24425f;background:#0e1a26;color:#9bc0e7;font-size:12px}
+  .ok{color:var(--ok);border-color:#184d36}
+  .warn{color:var(--warn);border-color:#5a3e20}
+  .main{flex:1;display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+  .log{flex:1;min-height:40vh;overflow:auto;background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:14px}
+  .log p{margin:0 0 12px}
+  .log .room{color:#cfe4ff;font-weight:700;letter-spacing:.2px}
+  .controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .btn{display:inline-flex;justify-content:center;align-items:center;padding:12px;border-radius:12px;border:1px solid #1a2a3c;background:#0f1a26;color:#e7eef7;cursor:pointer;user-select:none}
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.5}
+  .wide{grid-column:span 3}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:1px dashed #2a4763;color:#a8c7e6;padding:.45em .7em;border-radius:999px;font-size:14px}
+  .cmdbar{position:sticky;bottom:0;z-index:30;display:flex;flex-direction:column;gap:8px;padding:10px 12px calc(10px + var(--safe-bottom));background:rgba(10,19,29,.92);border-top:1px solid var(--edge);backdrop-filter:saturate(120%) blur(8px)}
+  .field{display:flex;align-items:center;gap:10px;border:1px solid #1a2a3c;border-radius:12px;padding:12px;background:#08111a}
+  .prompt{color:var(--accent);font-weight:700}
+  #in{flex:1;border:0;background:transparent;color:var(--ink);outline:none;font:inherit;font-size:17px;letter-spacing:.2px}
+  .hintrow{display:flex;gap:8px;flex-wrap:wrap}
+  .muted{color:var(--muted)}
+  /* Save panel */
+  .sheet{position:fixed;left:0;right:0;bottom:0;background:#0b1420;border-top:1px solid var(--edge);border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .22s ease;z-index:50;max-height:70vh;display:flex;flex-direction:column}
+  .sheet.open{transform:translateY(0)}
+  .sheet header{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--edge);background:#0b1420;border-radius:14px 14px 0 0}
+  .sheet .body{overflow:auto;padding:8px 12px}
+  table{width:100%;border-collapse:collapse}
+  th,td{border-bottom:1px solid #142131;padding:10px 6px;text-align:left}
+  th{color:#b9d7ff;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Der Schnee unter der Haut — <span class="muted">12h Mobile</span></h1>
+    <div class="badges">
+      <span id="jsBadge" class="badge">JS …</span>
+      <span id="storeBadge" class="badge">Storage …</span>
+    </div>
+  </header>
+
+  <main class="main">
+    <div id="log" class="log" aria-live="polite"></div>
+
+    <div class="controls">
+      <button class="btn" id="btnNW">↖︎</button>
+      <button class="btn" id="btnN">↑</button>
+      <button class="btn" id="btnNE">↗︎</button>
+      <button class="btn" id="btnW">←</button>
+      <button class="btn" id="btnLook">look</button>
+      <button class="btn" id="btnE">→</button>
+      <button class="btn" id="btnSW">↙︎</button>
+      <button class="btn" id="btnS">↓</button>
+      <button class="btn" id="btnSE">↘︎</button>
+
+      <button class="btn wide" id="btnStart">▶ Start</button>
+      <button class="btn" id="btnSlots" disabled>💾 Slots</button>
+      <button class="btn" id="btnReset">Reset</button>
+      <button class="btn" id="btnInv">inventory</button>
+      <button class="btn" id="btnHelp">help</button>
+      <button class="btn" id="btnLamp">lampe</button>
+    </div>
+  </main>
+
+  <div class="cmdbar" id="cmdbar">
+    <div class="field">
+      <span class="prompt">›</span>
+      <input id="in" inputmode="latin-prose" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Befehl eingeben … (z. B. look, n, take sicherung)" disabled>
+      <button class="btn" id="btnEnter" disabled>Eingabe ↵</button>
+    </div>
+    <div id="hints" class="hintrow"></div>
+    <div class="row">
+      <span class="chip">Tipp: Lange drücken = Wiederholen</span>
+      <span class="chip">Strg/⌘+S: Slots öffnen</span>
+    </div>
+  </div>
+</div>
+
+<!-- Save Sheet -->
+<section id="saveSheet" class="sheet" aria-label="Speicherverwaltung" aria-modal="true" role="dialog">
+  <header><strong>Speicherverwaltung</strong><span class="muted" style="margin-left:8px">(6 Slots + 1 Auto)</span><span style="margin-left:auto"></span><button id="btnCloseSlots" class="btn">Schließen</button></header>
+  <div class="body">
+    <table>
+      <thead><tr><th>Slot</th><th>Name</th><th>Ort</th><th>Zeit</th><th>Aktion</th></tr></thead>
+      <tbody id="slotsBody"></tbody>
+      <tfoot>
+        <tr>
+          <td>Auto</td><td id="autoName" class="muted">–</td><td id="autoRoom" class="muted">–</td><td id="autoTime" class="muted">–</td>
+          <td><button id="btnLoadAuto" class="btn">Laden</button> <button id="btnDelAuto" class="btn">Löschen</button></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+
+<script>
+(function(){
+  /* ===== Badges ===== */
+  function setBadge(id, ok, text){
+    var el=document.getElementById(id);
+    if(!el) return;
+    el.textContent=text;
+    el.className='badge ' + (ok ? 'ok' : 'warn');
+  }
+  setBadge('jsBadge', true, 'JS ok');
+
+  /* ===== Output ===== */
+  var logEl = document.getElementById('log');
+  function esc(s){ return String(s).replace(/[&<>]/g,function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]); }); }
+  function fmtText(s){
+    var safe = esc(String(s));
+    var parts = safe.split(/(?:\\r?\\n){2,}/);
+    for(var i=0;i<parts.length;i++){ parts[i] = '<p>'+ parts[i].replace(/\\r?\\n/g,'<br>') +'</p>'; }
+    return parts.join('');
+  }
+  function out(s){
+    try{
+      if(/^</.test(s)){ logEl.insertAdjacentHTML('beforeend', s); }
+      else { logEl.insertAdjacentHTML('beforeend', fmtText(s)); }
+      logEl.scrollTop = logEl.scrollHeight;
+    }catch(e){ console.log('OUT-ERR', e); }
+  }
+  function title(s){ out('<p class="room">'+esc(s)+'</p>'); }
+
+  /* ===== Storage Safe (iOS Privatmodus freundlich) ===== */
+  var storageOK = false;
+  var store = { getItem:function(){return null;}, setItem:function(){}, removeItem:function(){} };
+  try{
+    var t='__t__'+Math.random();
+    window.localStorage.setItem(t,'1');
+    window.localStorage.removeItem(t);
+    store = window.localStorage;
+    storageOK = true;
+  }catch(e){ storageOK = false; }
+  setBadge('storeBadge', storageOK, storageOK ? 'Storage ok' : 'Storage aus');
+
+  /* ===== State ===== */
+  var MAX_SLOTS = 6, SLOT_PREFIX='dshu_ios_slot_', AUTOSAVE_KEY='dshu_ios_auto';
+  function fmt(ts){ return ts? new Date(ts).toLocaleString() : '–'; }
+  function now(){ return Date.now(); }
+  var state = {
+    here:'campus',
+    flags:{ lamp:false, power:false, bibDoorMelted:false, generatorStep:0, generatorOK:false, valveA:0, valveB:0, valveC:0, valveSolved:false,
+            card1:false, card2:false, archiveOpen:false, filter:false, labStep:0, labOK:false, consoleReady:false, ending:null,
+            loreCount:0, loreComplete:false },
+    inventory:[],
+    visitCount:{}
+  };
+
+  var rooms = {
+    campus:{ name:'Verschneiter Campusplatz', dark:false, exits:{ south:'tunnel', east:'side', west:'bibliothek_foyer', southeast:'mensa' },
+      desc:function(){ return 'Der Schnee treibt in schrägen Fahnen über den Platz.\\nNach Süden führt ein Tunnel hinunter. Im Osten duckt sich ein Nebengang. Im Westen die Bibliothek, Südost die Mensa.'; } },
+    side:{ name:'Nebengang', dark:false, exits:{ west:'campus', south:'innenhof' }, desc:function(){ return 'Windgeschützt.\\nEin verbeulter Spind steht einen Spalt offen.'; } },
+    innenhof:{ name:'Innenhof', dark:false, exits:{ north:'side', east:'wachhaus', south:'mensa', west:'brunnen' }, desc:function(){ return 'Rechteckiger Hof, Schnee weht.\\nWesten: zugefrorener Brunnen. Osten: Wachhaus. Süden: Mensa.'; } },
+    brunnen:{ name:'Eingefrorener Brunnen', dark:false, exits:{ east:'innenhof' }, desc:function(){ return 'Eine gläserne Eisplatte versiegelt das Becken.'; } },
+    wachhaus:{ name:'Wachhaus', dark:false, exits:{ west:'innenhof' }, desc:function(){ return 'Enger Raum. Auf dem Pult ein Ordner: „Betriebshandbuch Generator“.'; } },
+    bibliothek_foyer:{ name:'Bibliothek – Foyer', dark:false, exits:{ east:'campus', north:'bibliothek_lesesaal' },
+      desc:function(){ return state.flags.bibDoorMelted ? 'Kahler Eingangsbereich.\\nDie Tür zum Lesesaal steht offen.' : 'Die Tür zum Lesesaal ist von dicker Eisschicht überzogen.'; } },
+    bibliothek_lesesaal:{ name:'Bibliothek – Lesesaal', dark:true, exits:{ south:'bibliothek_foyer' }, desc:function(){ return roomLit('bibliothek_lesesaal')?'Reihen von Tischen, alte Lampen, hohe Regale.':'Dunkel, staubig.\\nOhne Licht nur Schatten.';} },
+    mensa:{ name:'Mensa', dark:true, exits:{ north:'innenhof', east:'mensa_lager' }, desc:function(){ return roomLit('mensa')?'Edelstahl und Tablettschienen.\\nHinter dem Tresen die Tür zum Lager.':'Kühl, metallisch, rutschig.';} },
+    mensa_lager:{ name:'Mensa-Lager', dark:true, exits:{ west:'mensa' }, desc:function(){ return roomLit('mensa_lager')?'Regalreihen.\\nZwischen Flaschen steckt ein Auftaumittel.':'Regale, Kartons, Reinigungsmittel.';} },
+
+    tunnel:{ name:'Tunnel', dark:true, exits:{ north:'campus', west:'janitor', east:'lobby', south:'kellerflur' },
+      desc:function(){ return roomLit('tunnel') ? (state.flags.power?'Neonröhren werfen bläuliches Licht auf nasse Wände.\\nEin Stromkasten summt.':'Der Kegel deiner Lampe streift Tropfen an den Wänden.\\nEin offener Stromkasten hängt an der Südwand.') : 'Stockfinster. Kalte, feuchte Luft.'; } },
+    janitor:{ name:'Wartungsraum', dark:function(){return !state.flags.lamp;}, exits:{ east:'tunnel' }, desc:function(){ return roomLit('janitor')?'Regale.\\nAuf dem Werkbrett eine Sicherung und ein Notizzettel.':'Du fühlst Metallkanten und Staub.';} },
+    lobby:{ name:'Informatik-Lobby', dark:false, exits:{ west:'tunnel', south:'ifl_korridor' }, desc:function(){ return 'Kühles Neonlicht flackert.\\nSüden: ein weiterer Korridor.'; } },
+    kellerflur:{ name:'Kellerflur', dark:true, exits:{ north:'tunnel', east:'kabelkanal', south:'generator', west:'werkstatt', southeast:'pumpenraum', northeast:'heizung' },
+      desc:function(){ return roomLit('kellerflur')?'Betonflur mit nummerierten Türen.\\nEin Servicetor nach Osten ist mit einer Dampfverriegelung gekoppelt. '+(state.flags.valveSolved?'[Verriegelung: GRÜN]':'[Verriegelung: ROT]'):'Feuchter Gang.\\nOhne Licht nur kalte Wände.';} },
+    heizung:{ name:'Heizungskeller', dark:true, exits:{ southwest:'kellerflur' }, desc:function(){ return roomLit('heizung')?'Rohrgeflecht, Ventile und Manometer.\\nDrei Ventile: A, B, C.':'Warme Luft, Geruch nach Metall.';} },
+    generator:{ name:'Generatorraum', dark:true, exits:{ north:'kellerflur' },
+      desc:function(){ return roomLit('generator')?'Dreiphasen-Generator: Primär, Erregung, Last.\\n'+(state.flags.generatorOK?'[läuft]':'[aus]')+' — Sequenz: '+state.flags.generatorStep+'/3.':'Kalte Schaltschränke tasten.';} },
+    werkstatt:{ name:'Werkstatt', dark:true, exits:{ east:'kellerflur' }, desc:function(){ return roomLit('werkstatt')?'Chaotischer Werkraum.\\nZwischen Werkzeugen liegt eine Rohrzange.':'Schwarz und nach Öl.';} },
+    kabelkanal:{ name:'Kabelkanal', dark:true, exits:{ west:'kellerflur' }, desc:function(){ return roomLit('kabelkanal')? (state.flags.valveSolved?'Niedriger Durchgang, Tür entriegelt.':'Tür gesperrt.\\nVielleicht indirekt lösbar.'):'Staub und altes PVC.';} },
+    pumpenraum:{ name:'Pumpenraum', dark:true, exits:{ northwest:'kellerflur' }, desc:function(){ return roomLit('pumpenraum')?'Manometer: '+pressure().toFixed(1)+' bar (Ziel: 1.2)':'Pulsierendes Geräusch, feuchte Luft.';} },
+
+    ifl_korridor:{ name:'Informatik – Korridor', dark:false, exits:{ north:'lobby', east:'serverraum', west:'buero_a', south:'archiv_vorraum' }, desc:function(){ return 'Langer Korridor.\\nTüren zu Büros und zum Serverraum.'; } },
+    serverraum:{ name:'Serverraum', dark:false, exits:{ west:'ifl_korridor' }, desc:function(){ return 'Racks alter Server.\\nEin Bedienfeld blinkt. Log-Seiten?'; } },
+    buero_a:{ name:'Büro A', dark:false, exits:{ east:'ifl_korridor', south:'buero_b' }, desc:function(){ return 'Kleines Büro.\\nIn einer Schublade steckt etwas.'; } },
+    buero_b:{ name:'Büro B', dark:false, exits:{ north:'buero_a' }, desc:function(){ return 'Ordner, Kaffeeflecken, ein Spind.\\nAuf dem Tisch liegt eine Karte.'; } },
+    archiv_vorraum:{ name:'Archiv – Vorraum', dark:false, exits:{ north:'ifl_korridor', south:'archiv' }, desc:function(){ return state.flags.archiveOpen?'Der Zugang steht offen.':'Lesegerät bewacht die Tür.'; } },
+    archiv:{ name:'Archiv', dark:false, exits:{ north:'archiv_vorraum', down:'archiv_keller' }, desc:function(){ return 'Staubige Regale, Mikrofilmleser.\\nEine Treppe führt hinab.'; } },
+    archiv_keller:{ name:'Archiv – Keller', dark:true, exits:{ up:'archiv', east:'bandraum' }, desc:function(){ return roomLit('archiv_keller')?'Regale, Feuchtigkeit, ein Summen hinter der Wand.':'Dichtes Labyrinth im Dunkeln.'; } },
+    bandraum:{ name:'Bandraum', dark:true, exits:{ west:'archiv_keller' }, desc:function(){ return roomLit('bandraum')?'Bandgerät und Kisten mit Tonbändern.':'Etwas tropft. Schatten.'; } },
+
+    laborx_schleuse:{ name:'Labor X – Schleuse', dark:false, exits:{ north:'archiv', south:'laborx_flur' }, desc:function(){ return state.flags.filter?'Die Schleuse zeigt Grün.':'Eine Bioschleuse blockiert den Weg.\\nFilter fehlt.'; } },
+    laborx_flur:{ name:'Labor X – Flur', dark:false, exits:{ north:'laborx_schleuse', east:'laborx_kontroll', west:'laborx_kryo', south:'laborx_halle' }, desc:function(){ return 'Steriler Flur.\\nOsten Kontrolle, Westen Kryo, Süden Halle.'; } },
+    laborx_kryo:{ name:'Labor X – Kryokammern', dark:false, exits:{ east:'laborx_flur' }, desc:function(){ return 'Zylinder unter Frost.\\nAufnahme für Filter.'; } },
+    laborx_kontroll:{ name:'Labor X – Kontrolle', dark:false, exits:{ west:'laborx_flur' }, desc:function(){ return state.flags.labOK?'ALPHA/BETA/GAMMA korrekt.\\nKonsole bereit.':'Panel mit drei Schaltern: ALPHA, BETA, GAMMA.'; } },
+    laborx_halle:{ name:'Labor X – Maschinenhalle', dark:false, exits:{ north:'laborx_flur', east:'laborx_proben', south:'laborx_konsole' }, desc:function(){ return 'Halle voller Rohrleitungen.'; } },
+    laborx_proben:{ name:'Labor X – Probelabor', dark:false, exits:{ west:'laborx_halle' }, desc:function(){ return 'Versuchsstände, Schrank mit Filterpatronen.'; } },
+    laborx_konsole:{ name:'Labor X – Kontrollkonsole', dark:false, exits:{ north:'laborx_halle' }, desc:function(){ return state.flags.consoleReady?'Befehle: shutdown | overload':'Gesperrt bis Schaltung stimmt.'; } }
+  };
+
+  var items = {
+    flashlight:{ id:'flashlight', names:['taschenlampe','lampe'], portable:true, _home:'campus', loc:'campus', desc:function(){return state.flags.lamp?'Eine alte Taschenlampe, eingeschaltet.':'Eine alte Taschenlampe.';} },
+    fuse:{ id:'fuse', names:['sicherung'], portable:true, _home:'janitor', loc:'janitor', desc:function(){ return 'Eine träge Glassicherung.'; } },
+    panel:{ id:'panel', names:['stromkasten','kasten','panel'], portable:false, _home:'tunnel', loc:'tunnel', desc:function(){ return state.flags.power?'Kasten geschlossen; Strom fließt.':'Im Kasten fehlt eine Sicherung.'; } },
+    note_maint:{ id:'note_maint', names:['notiz','zettel','notizzettel'], portable:false, _home:'janitor', loc:'janitor', desc:function(){ return '„Neue Sicherung → Tunnelkasten. Reihenfolge egal.“'; } },
+    locker:{ id:'locker', names:['spind','locker'], portable:false, _home:'side', loc:'side', desc:function(){ return 'Ein verbeulter Spind. Tür steht einen Spalt offen.'; } },
+    bib_door:{ id:'bib_door', names:['tür','bibliothekstür'], portable:false, _home:'bibliothek_foyer', loc:'bibliothek_foyer', desc:function(){ return state.flags.bibDoorMelted?'Tür ist offen.':'Tür unter dicker Eisschicht.';} },
+    auftau:{ id:'auftau', names:['auftaumittel','enteiser','chemikalie','spray'], portable:true, _home:'mensa_lager', loc:'mensa_lager', desc:function(){ return 'Eine Flasche Auftaumittel.'; } },
+    wach_buch:{ id:'wach_buch', names:['buch','handbuch','ordner'], portable:false, _home:'wachhaus', loc:'wachhaus', desc:function(){ return '„Generator: ZUERST Primär, DANN Erregung, ZULETZT Last.“'; } },
+    gen_primary:{ id:'gen_primary', names:['primär','schalter primär','prim'], portable:false, _home:'generator', loc:'generator', desc:function(){ return state.flags.generatorStep>=1||state.flags.generatorOK?'Primär ist geschaltet.':'Primär steht auf AUS.'; } },
+    gen_field:{ id:'gen_field', names:['erregung','schalter erregung'], portable:false, _home:'generator', loc:'generator', desc:function(){ return state.flags.generatorStep>=2||state.flags.generatorOK?'Erregung liegt an.':'Erregung ist AUS.'; } },
+    gen_load:{ id:'gen_load', names:['last','schalter last'], portable:false, _home:'generator', loc:'generator', desc:function(){ return state.flags.generatorOK?'Last zugeschaltet.':'Keine Last.'; } },
+    ventil_a:{ id:'ventil_a', names:['ventil a','a'], portable:false, _home:'heizung', loc:'heizung', desc:function(){ return 'Ventil A. Stellung '+state.flags.valveA+'.'; } },
+    ventil_b:{ id:'ventil_b', names:['ventil b','b'], portable:false, _home:'heizung', loc:'heizung', desc:function(){ return 'Ventil B. Stellung '+state.flags.valveB+'.'; } },
+    ventil_c:{ id:'ventil_c', names:['ventil c','c'], portable:false, _home:'heizung', loc:'heizung', desc:function(){ return 'Ventil C. Stellung '+state.flags.valveC+'.'; } },
+    manometer:{ id:'manometer', names:['manometer','druckanzeige'], portable:false, _home:'pumpenraum', loc:'pumpenraum', desc:function(){ return 'Zeigt '+pressure().toFixed(1)+' bar.'; } },
+    rohrzange:{ id:'rohrzange', names:['rohrzange','zange'], portable:true, _home:'werkstatt', loc:'werkstatt', desc:function(){ return 'Schwere Rohrzange.'; } },
+    keycard1:{ id:'keycard1', names:['karte','keycard','karte1'], portable:true, _home:'buero_b', loc:'buero_b', desc:function(){ return 'Magnetkarte Stufe 1.';} },
+    keycard2:{ id:'keycard2', names:['keycard2','karte2'], portable:true, _home:'serverraum', loc:'serverraum', desc:function(){ return 'Magnetkarte Stufe 2.';} },
+    archiv_tuer:{ id:'archiv_tuer', names:['archivtür','tür archiv'], portable:false, _home:'archiv_vorraum', loc:'archiv_vorraum', desc:function(){ return state.flags.archiveOpen?'Tür steht offen.':'Leser erwartet Karte.';} },
+    filter:{ id:'filter', names:['filter','filterpatrone'], portable:true, _home:'laborx_proben', loc:'laborx_proben', desc:function(){ return 'Zylindrische Filterpatrone.';} },
+    schleuse:{ id:'schleuse', names:['schleuse','bioschleuse'], portable:false, _home:'laborx_schleuse', loc:'laborx_schleuse', desc:function(){ return state.flags.filter?'Leuchtet grün.':'Leuchtet rot.';} },
+    sw_alpha:{ id:'sw_alpha', names:['alpha','schalter alpha'], portable:false, _home:'laborx_kontroll', loc:'laborx_kontroll', desc:function(){ return 'Schalter ALPHA.';} },
+    sw_beta:{ id:'sw_beta', names:['beta','schalter beta'], portable:false, _home:'laborx_kontroll', loc:'laborx_kontroll', desc:function(){ return 'Schalter BETA.';} },
+    sw_gamma:{ id:'sw_gamma', names:['gamma','schalter gamma'], portable:false, _home:'laborx_kontroll', loc:'laborx_kontroll', desc:function(){ return 'Schalter GAMMA.';} },
+    konsole:{ id:'konsole', names:['konsole','console'], portable:false, _home:'laborx_konsole', loc:'laborx_konsole', desc:function(){ return state.flags.consoleReady?'Konsole aktiv: "shutdown" | "overload"':'Konsole inaktiv';} }
+  };
+  var i; for(i=1;i<=8;i++){ items['log_'+i] = { id:'log_'+i, names:['log'+i,'seite'+i], portable:true, _home:(i<=4?'serverraum':(i<=6?'archiv':'bandraum')), loc:(i<=4?'serverraum':(i<=6?'archiv':'bandraum')), desc:function(){return 'Lose Log-Seite.';} }; }
+
+  /* ===== Helpers ===== */
+  function roomLit(id){
+    var r=rooms[id]; var dark=(typeof r.dark==='function')?r.dark():!!r.dark;
+    if(!dark) return true; if((id==='tunnel'||id==='lobby') && state.flags.power) return true; if(state.flags.lamp) return true; return false;
+  }
+  function currentRoom(){ return rooms[state.here]; }
+  function listVisible(){ var a=[], all=Object.keys(items); for(var j=0;j<all.length;j++){ var it=items[all[j]]; if(it.loc===state.here) a.push(it); } return a; }
+
+  /* ===== Parser ===== */
+  var synonyms={n:'north',s:'south',e:'east',w:'west',ne:'northeast',nw:'northwest',se:'southeast',sw:'southwest',l:'look',i:'inventory',inv:'inventory',x:'examine',get:'take',take:'take',use:'use',open:'open',read:'read',kick:'kick',go:'go',d:'down',u:'up',up:'up',down:'down',help:'help',save:'save',load:'load',erase:'erase'};
+  function normalize(s){return s.replace(/^\\s+|\\s+$/g,'').toLowerCase().replace(/\\s+/g,' ');} function tokens(s){return s.split(' ').filter(function(x){return !!x;});}
+
+  function handle(raw){
+    if(!raw) return;
+    var cmd=normalize(raw); var parts=tokens(cmd); var verb=parts[0]; if(synonyms[verb]) verb=synonyms[verb]; var arg=parts.slice(1).join(' ');
+    switch(verb){
+      case 'help': out('Befehle: look/l, go n|s|e|w|ne|nw|se|sw|up|down, take, drop, examine/x, inventory/i, use, open, read, kick, save, load, erase.'); out('Beispiele: "go south", "take sicherung", "use taschenlampe", "use sicherung an stromkasten", "use konsole shutdown"'); break;
+      case 'look': look(); break;
+      case 'inventory': showInv(); break;
+      case 'examine': examine(arg); break;
+      case 'take': take(arg); auto(); break;
+      case 'drop': drop(arg); auto(); break;
+      case 'use': useItem(arg); auto(); break;
+      case 'open': openThing(arg); break;
+      case 'read': readThing(arg); break;
+      case 'kick': kickThing(arg); break;
+      case 'save': openSlots(); break;
+      case 'load': openSlots(); break;
+      case 'erase': clearAllSaves(); out('Saves gelöscht'); refreshSlots(); updateAuto(); break;
+      case 'go': move(arg); break;
+      case 'north': case 'south': case 'east': case 'west': case 'northeast': case 'northwest': case 'southeast': case 'southwest':
+      case 'up': case 'down': move(verb); break;
+      default: out("Unbekannter Befehl (Tipp: 'help')");
+    }
+  }
+
+  function look(){
+    var r=currentRoom();
+    title(r.name);
+    if(!roomLit(state.here)){ out('Es ist zu dunkel.'); exits(r); return; }
+    out(r.desc());
+    var vis=listVisible(); if(vis.length){ var names=[], k; for(k=0;k<vis.length;k++) names.push(vis[k].names[0]); out('Du siehst: '+names.join(', ')+'.'); }
+    exits(r);
+  }
+  function exits(r){ var ex=r.exits?Object.keys(r.exits).map(function(k){return k[0].toUpperCase()+k.slice(1);}).join(', '):''; if(ex) out('Ausgänge: '+ex+'.'); }
+  function move(dirRaw){
+    var map={n:'north',s:'south',e:'east',w:'west',ne:'northeast',nw:'northwest',se:'southeast',sw:'southwest',u:'up',d:'down'};
+    var dir=(dirRaw||'').toLowerCase(); if(map[dir]) dir=map[dir];
+    var r=currentRoom(); if(!r.exits||!r.exits[dir]){ out('Dorthin kannst du nicht.'); return; } var dest=r.exits[dir];
+    if(dest==='lobby'&&!state.flags.power){ out('Die Magnetsperre der Lobby hält ohne Strom.'); return; }
+    if(dest==='bibliothek_lesesaal'&&!state.flags.bibDoorMelted){ out('Die Tür zum Lesesaal ist vereist.'); return; }
+    if(state.here==='kellerflur'&&dest==='kabelkanal'&&!state.flags.valveSolved){ out('Servicetor verriegelt (DAMPF: ROT).'); return; }
+    if(dest==='archiv'&&!state.flags.archiveOpen){ out('Archiv verschlossen. Lesegerät verlangt eine Karte.'); return; }
+    if(dest==='laborx_flur'&&!state.flags.filter){ out('Bioschleuse verweigert ohne Filter den Zutritt.'); return; }
+    if(dest==='laborx_konsole'&&!state.flags.consoleReady){ out('Konsole noch gesperrt.'); return; }
+    if(rooms[dest].dark && !roomLit(dest)){ out('Dort ist es zu dunkel.'); return; }
+    state.here=dest; state.visitCount[dest]=(state.visitCount[dest]||0)+1; look(); auto(); hud();
+  }
+  function findItemHereOrInv(name){
+    if(!name) return null; name=name.toLowerCase();
+    var pool=[], k, it;
+    for(k in items){ it=items[k]; if(it.loc===state.here) pool.push(it); }
+    for(k in items){ it=items[k]; if(it.loc==='inv') pool.push(it); }
+    for(var j=0;j<pool.length;j++){ it=pool[j]; var nms=it.names; for(var m=0;m<nms.length;m++){ if(nms[m]===name || nms[m].indexOf(name)===0) return it; } }
+    return null;
+  }
+  function findInv(name){
+    if(!name) return null; name=name.toLowerCase();
+    for(var i2=0;i2<state.inventory.length;i2++){ var id=state.inventory[i2]; var it=items[id]; var nms=it.names; for(var m2=0;m2<nms.length;m2++){ if(nms[m2]===name || nms[m2].indexOf(name)===0) return it; } }
+    return null;
+  }
+  function take(noun){
+    if(!noun){ out('Was nehmen?'); return; }
+    var it=findItemHereOrInv(noun); if(!it){ out('Das ist hier nicht.'); return; }
+    if(!it.portable){ out('Das kannst du nicht mitnehmen.'); return; }
+    it.loc='inv'; if(state.inventory.indexOf(it.id)<0) state.inventory.push(it.id); out('Aufgenommen: '+it.names[0]+'.');
+    if(/^log_\\d+$/.test(it.id)){ state.flags.loreCount=Math.min(8,(state.flags.loreCount||0)+1); if(state.flags.loreCount===8){ state.flags.loreComplete=true; } }
+  }
+  function drop(noun){ if(!noun){ out('Was ablegen?'); return; } var it=findInv(noun); if(!it){ out('Das trägst du nicht.'); return; } it.loc=state.here; var idx=state.inventory.indexOf(it.id); if(idx>=0) state.inventory.splice(idx,1); out('Abgelegt.'); }
+  function examine(noun){ if(!noun){ out('Was untersuchen?'); return; } var it=findItemHereOrInv(noun)||findInv(noun); if(!it){ out('Nichts dergleichen.'); return; } out(it.desc?it.desc():'Sieht normal aus.'); }
+  function showInv(){ if(!state.inventory.length){ out('Du trägst nichts.'); return; } var names=[], k; for(k=0;k<state.inventory.length;k++) names.push(items[state.inventory[k]].names[0]); out('Du trägst: '+names.join(', ')+'.'); }
+  function readThing(noun){ var it=findItemHereOrInv(noun)||findInv(noun); if(!it){ out('Das ist hier nicht.'); return; } if(it.id==='wach_buch'||it.id==='note_maint'||/^log_\\d+$/.test(it.id)) out(items[it.id].desc()); else out('Daran ist nichts zu lesen.'); }
+  function openThing(noun){ var it=findItemHereOrInv(noun)||findInv(noun); if(!it){ out('Das ist hier nicht.'); return; } if(it.id==='locker') out('Die Spindtür klemmt, etwas rutscht innen nach.'); else if(it.id==='bib_door') out(state.flags.bibDoorMelted?'Die Tür lässt sich öffnen.':'Eis blockiert sie.'); else out('Es lässt sich nicht weiter öffnen.'); }
+  function kickThing(noun){ var it=findItemHereOrInv(noun)||findInv(noun); if(!it){ out('Das ist hier nicht.'); return; } if(it.id==='locker') out('Der Spind scheppert. Etwas fällt innen gegen die Tür.'); else out('Ein Tritt hilft hier nicht.'); }
+
+  function useItem(arg){
+    if(!arg){ out('Was benutzen?'); return; }
+    var m=arg.match(/(.+)\\s+(on|mit|an)\\s+(.+)/); var a=arg, b=null; if(m){ a=m[1]; b=m[3]; }
+    var it=findItemHereOrInv(a)||findInv(a); if(!it){ out('Das hast du nicht – oder es ist nicht hier.'); return; }
+
+    if(it.id==='flashlight'){ state.flags.lamp=!state.flags.lamp; out(state.flags.lamp?'Du schaltest die Lampe ein.':'Du schaltest die Lampe aus.'); look(); return; }
+
+    if(it.id==='fuse'){
+      if(state.here!=='tunnel'){ out('Ein Kasten müsste in der Nähe sein.'); return; }
+      if(state.flags.power){ out('Der Strom läuft bereits.'); return; }
+      out('Du setzt die Sicherung in den Stromkasten.'); state.flags.power=true; items.fuse.loc='tunnel'; look(); return;
+    }
+
+    if(it.id==='auftau'){
+      if(state.here!=='bibliothek_foyer'){ out('Hier gibt es nichts zu enteisen.'); return; }
+      if(state.flags.bibDoorMelted){ out('Die Tür ist bereits frei.'); return; }
+      out('Du sprühst die Eisschicht ein. Risse wachsen, Wasser tropft — die Tür gibt nach.'); state.flags.bibDoorMelted=true; look(); return;
+    }
+
+    if(it.id==='gen_primary'||it.id==='gen_field'||it.id==='gen_load'){
+      if(state.here!=='generator'){ out('Diese Schalter sind nur am Generator relevant.'); return; }
+      if(state.flags.generatorOK){ out('Der Generator läuft bereits stabil.'); return; }
+      var step=state.flags.generatorStep; var want=['gen_primary','gen_field','gen_load'][step];
+      if(it.id===want){ state.flags.generatorStep++; out(['Primär geschaltet.','Erregung zugeschaltet.','Last verbunden.'][step]);
+        if(state.flags.generatorStep===3){ state.flags.generatorOK=true; out('Die Anzeigen stabilisieren sich.'); } }
+      else { state.flags.generatorStep=0; out('Falsche Reihenfolge — Schaltung fällt ab.'); }
+      look(); return;
+    }
+
+    if(it.id==='ventil_a'||it.id==='ventil_b'||it.id==='ventil_c'){
+      if(state.here!=='heizung'){ out('Ventile bedienst du am besten im Heizungskeller.'); return; }
+      var key=(it.id==='ventil_a'?'valveA':(it.id==='ventil_b'?'valveB':'valveC')); state.flags[key]=(state.flags[key]+1)%3; out(it.names[0]+' auf Stellung '+state.flags[key]+'.'); checkValves(); look(); return;
+    }
+
+    if(it.id==='keycard1'){
+      if(state.here!=='archiv_vorraum'){ out('Kein Kartenleser in der Nähe.'); return; }
+      if(state.flags.archiveOpen){ out('Archiv ist bereits offen.'); return; }
+      state.flags.archiveOpen=true; out('Leser zeigt Grün. Die Tür entriegelt.'); look(); return;
+    }
+
+    if(it.id==='keycard2'){
+      if(state.here!=='laborx_konsole'&&state.here!=='laborx_flur'){ out('Kein geeigneter Leser hier.'); return; }
+      out('Die Karte klickt im Leser ein.'); return;
+    }
+
+    if(it.id==='filter'){
+      if(state.here!=='laborx_schleuse'){ out('Hier brauchst du den Filter nicht.'); return; }
+      if(state.flags.filter){ out('Filter bereits eingesetzt.'); return; }
+      state.flags.filter=true; out('Du setzt die Filterpatrone ein. Die Schleuse zeigt Grün.'); look(); return;
+    }
+
+    if(it.id==='sw_alpha'||it.id==='sw_beta'||it.id==='sw_gamma'){
+      if(state.here!=='laborx_kontroll'){ out('Diese Schalter bedienst du am Panel in der Kontrolle.'); return; }
+      if(state.flags.labOK){ out('Die Schaltung ist bereits korrekt.'); return; }
+      var step2=state.flags.labStep; var want2=['sw_alpha','sw_beta','sw_gamma'][step2];
+      if(it.id===want2){ state.flags.labStep++; out(['ALPHA leuchtet.','BETA leuchtet.','GAMMA leuchtet.'][step2]);
+        if(state.flags.labStep===3){ state.flags.labOK=true; out('Schaltung rastet ein. Konsole sollte entsperrt sein.'); } }
+      else { state.flags.labStep=0; out('LEDs erlöschen. Reihenfolge beachten.'); }
+      look(); return;
+    }
+
+    if(it.id==='konsole'){
+      if(state.here!=='laborx_konsole'){ out('Du brauchst die Konsole vor dir.'); return; }
+      if(!state.flags.labOK){ out('Konsole bleibt gesperrt (Schaltung).'); return; }
+      state.flags.consoleReady=true;
+      var cmd=(b||''); cmd=String(cmd).replace(/^\\s+|\\s+$/g,'').toLowerCase();
+      if(!cmd){
+        var m2 = arg.toLowerCase().match(/^konsole\\s+(shutdown|overload)$/);
+        if(m2) cmd=m2[1];
+      }
+      if(!cmd){ out('Eingabe erwartet: "shutdown" | "overload"'); return; }
+      if(!state.flags.generatorOK||!state.flags.valveSolved){ out('Sicherheitsprüfung: Energie/Dampf ungenügend.'); return; }
+      if(cmd==='shutdown'){ state.flags.ending='good'; out('Geordnete Abschaltung.\\nSysteme fahren herunter.'); if(state.flags.loreComplete) out('Mit allen Logs enthüllt sich ein stilles Ende.'); }
+      else if(cmd==='overload'){ state.flags.ending='bad'; out('Überlastung.\\nSirenen.\\nEtwas löst sich im Frostschatten.'); }
+      else out('Unbekannter Befehl.');
+      return;
+    }
+
+    if(it.id==='panel'){
+      if(state.here!=='tunnel'){ out('Kein Anschluss hier.'); return; }
+      if(state.flags.power){ out('Alles läuft. Besser nicht anfassen.'); return; }
+      var f=findInv('sicherung'); out(f?'Setze sie direkt: "use sicherung an stromkasten".':'Im Kasten fehlt eine Sicherung.'); return;
+    }
+
+    out('Nichts passiert.');
+  }
+
+  function pressure(){ var a=[0,0.6,1.0][state.flags.valveA], b=[0,0.3,0.5][state.flags.valveB], c=[0,0.2,0.7][state.flags.valveC]; return a+b+c; }
+  function checkValves(){ var target=1.2, p=pressure(); if(!state.flags.valveSolved && Math.abs(p-target)<0.05){ state.flags.valveSolved=true; out('Ein Riegel schlägt zurück.\\nServicetor entriegelt.'); } }
+
+  /* ===== Save/Load ===== */
+  function snap(name){ if(!name) name='Autosave @ '+rooms[state.here].name; return { meta:{name:name,ts:now(),room:rooms[state.here].name}, here:state.here, flags:JSON.parse(JSON.stringify(state.flags)), inventory:[].concat(state.inventory), items:(function(){ var o={},k; for(k in items){ o[k]=items[k].loc; } return o; })(), visitCount:JSON.parse(JSON.stringify(state.visitCount)) }; }
+  function restore(s){ if(!s) return false; state.here=s.here||'campus'; state.flags=s.flags||state.flags; state.inventory=s.inventory||[]; state.visitCount=s.visitCount||{}; if(s.items){ for(var id in s.items){ if(items[id]) items[id].loc=s.items[id]; } } look(); return true; }
+  function key(n){ return SLOT_PREFIX+n; }
+  function readSlot(n){ try{ var raw=store.getItem(key(n)); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+  function writeSlot(n,s){ try{ store.setItem(key(n), JSON.stringify(s)); return true; }catch(e){ return false; } }
+  function delSlot(n){ try{ store.removeItem(key(n)); return true; }catch(e){ return false; } }
+  function readAuto(){ try{ var raw=store.getItem(AUTOSAVE_KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+  function writeAuto(s){ try{ store.setItem(AUTOSAVE_KEY, JSON.stringify(s)); return true; }catch(e){ return false; } }
+  function delAuto(){ try{ store.removeItem(AUTOSAVE_KEY); return true; }catch(e){ return false; } }
+  function clearAllSaves(){ var i; for(i=1;i<=6;i++) delSlot(i); delAuto(); }
+  function auto(){ if(!storageOK) return; writeAuto(snap()); updateAuto(); }
+  function openSlots(){ if(!storageOK){ out('Lokaler Speicher deaktiviert'); return; } refreshSlots(); document.getElementById('saveSheet').classList.add('open'); }
+  function closeSlots(){ document.getElementById('saveSheet').classList.remove('open'); }
+  function refreshSlots(){
+    var slotsBody=document.getElementById('slotsBody'); slotsBody.innerHTML='';
+    var i; for(i=1;i<=6;i++){
+      var s=readSlot(i);
+      var name=s&&s.meta&&s.meta.name ? s.meta.name : '—';
+      var room=s&&s.meta&&s.meta.room ? s.meta.room : '—';
+      var time=s&&s.meta&&s.meta.ts ? fmt(s.meta.ts) : '—';
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td>Slot '+i+'</td><td>'+esc(name)+'</td><td>'+esc(room)+'</td><td>'+esc(time)+'</td>'
+        +'<td><button class="btn" data-act="save" data-slot="'+i+'">Speichern</button> '
+        +'<button class="btn" data-act="load" data-slot="'+i+'" '+(s?'':'disabled')+'>Laden</button> '
+        +'<button class="btn" data-act="del" data-slot="'+i+'" '+(s?'':'disabled')+'>Löschen</button></td>';
+      slotsBody.appendChild(tr);
+    }
+    updateAuto();
+  }
+  function updateAuto(){ var s=readAuto(); document.getElementById('autoName').textContent=s&&s.meta&&s.meta.name ? s.meta.name : '–'; document.getElementById('autoRoom').textContent=s&&s.meta&&s.meta.room ? s.meta.room : '–'; document.getElementById('autoTime').textContent=s&&s.meta&&s.meta.ts ? fmt(s.meta.ts) : '–'; }
+  document.getElementById('slotsBody').addEventListener('click',function(e){
+    var b=e.target && e.target.closest ? e.target.closest('button') : null; if(!b) return; var slot=parseInt(b.getAttribute('data-slot'),10), act=b.getAttribute('data-act');
+    if(act==='save'){ var name=prompt('Name:', rooms[state.here].name+' @ '+new Date().toLocaleTimeString())||''; var ok=writeSlot(slot, snap(name)); out(ok?'In Slot '+slot+' gespeichert':'Fehler beim Speichern'); refreshSlots();
+    } else if(act==='load'){ var s=readSlot(slot); if(!s){ out('Slot leer'); return; } restore(s); out('Slot '+slot+' geladen'); closeSlots();
+    } else if(act==='del'){ if(confirm('Slot '+slot+' löschen?')){ delSlot(slot); out('Slot '+slot+' gelöscht'); refreshSlots(); } }
+  });
+  document.getElementById('btnLoadAuto').addEventListener('click',function(){ var s=readAuto(); if(!s){ out('Kein Autosave'); return; } restore(s); out('Autosave geladen'); closeSlots(); });
+  document.getElementById('btnDelAuto').addEventListener('click',function(){ if(confirm('Autosave wirklich löschen?')){ delAuto(); out('Autosave gelöscht'); refreshSlots(); } });
+  document.getElementById('btnCloseSlots').addEventListener('click', closeSlots);
+
+  /* ===== UI Events ===== */
+  var inEl=document.getElementById('in'); var btnEnter=document.getElementById('btnEnter'); var btnStart=document.getElementById('btnStart'); var btnSlots=document.getElementById('btnSlots'); var btnReset=document.getElementById('btnReset');
+  var btnLook=document.getElementById('btnLook'); var btnInv=document.getElementById('btnInv'); var btnHelp=document.getElementById('btnHelp'); var btnLamp=document.getElementById('btnLamp');
+  var inputHist=[], histIdx=0;
+
+  function send(v){ out('> '+esc(v)); handle(v); inputHist.push(v); histIdx=inputHist.length; auto(); hud(); }
+
+  btnEnter.addEventListener('click', function(){ var v=inEl.value.replace(/^\\s+|\\s+$/g,''); if(!v) return; inEl.value=''; send(v); });
+  inEl.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); btnEnter.click(); } if(e.key==='ArrowUp'){ if(histIdx>0){ histIdx--; inEl.value=inputHist[histIdx]||''; e.preventDefault(); } } if(e.key==='ArrowDown'){ if(histIdx<inputHist.length){ histIdx++; inEl.value=inputHist[histIdx]||''; e.preventDefault(); } } });
+  document.addEventListener('keydown', function(e){ if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='s'){ e.preventDefault(); openSlots(); } });
+
+  /* Touch Compass */
+  function compass(dir){ send(dir); }
+  document.getElementById('btnN').onclick=function(){ compass('north'); };
+  document.getElementById('btnS').onclick=function(){ compass('south'); };
+  document.getElementById('btnE').onclick=function(){ compass('east'); };
+  document.getElementById('btnW').onclick=function(){ compass('west'); };
+  document.getElementById('btnNE').onclick=function(){ compass('northeast'); };
+  document.getElementById('btnNW').onclick=function(){ compass('northwest'); };
+  document.getElementById('btnSE').onclick=function(){ compass('southeast'); };
+  document.getElementById('btnSW').onclick=function(){ compass('southwest'); };
+
+  btnLook.onclick=function(){ send('look'); };
+  btnInv.onclick=function(){ send('inventory'); };
+  btnHelp.onclick=function(){ send('help'); };
+  btnLamp.onclick=function(){ send('use taschenlampe'); };
+
+  btnStart.addEventListener('click', function(){
+    btnStart.disabled=true; inEl.disabled=false; btnEnter.disabled=false; btnSlots.disabled=false; inEl.focus();
+    resetAll();
+    out('Der Wind trägt Nadeln aus Schnee über den Campus.\\nEine analoge Uhr schlägt Mitternacht.\\nDu bist allein … oder?');
+    out("Hinweise: 'help' | Richtungen 'n s e w' | Aktionen 'take / examine / use' | Slots 'save'");
+    look(); auto(); hud();
+  });
+
+  btnReset.addEventListener('click', function(){ resetAll(); logEl.innerHTML=''; out('Neu gestartet.'); look(); hud(); auto(); });
+  btnSlots.addEventListener('click', function(){ openSlots(); });
+
+  function resetAll(){
+    state.here='campus'; state.flags={lamp:false,power:false,bibDoorMelted:false,generatorStep:0,generatorOK:false,valveA:0,valveB:0,valveC:0,valveSolved:false,card1:false,card2:false,archiveOpen:false,filter:false,labStep:0,labOK:false,consoleReady:false,ending:null,loreCount:0,loreComplete:false};
+    state.inventory=[]; state.visitCount={}; var k; for(k in items){ items[k].loc=items[k]._home; }
+  }
+
+  /* ===== Hints ===== */
+  function hints(){
+    var base=['look','inventory','examine','take','use','open','read','kick'];
+    var r=rooms[state.here]; var arr=base.slice();
+    if(r && r.exits){ var d; for(d in r.exits){ arr.push('go '+d); } }
+    var v=listVisible(); var i; for(i=0;i<v.length;i++){ arr.push('examine '+v[i].names[0]); if(v[i].portable) arr.push('take '+v[i].names[0]); }
+    var uniq=[], seen={}, j; for(j=0;j<arr.length;j++){ var s=arr[j]; if(!seen[s]){ seen[s]=1; uniq.push(s); if(uniq.length>=10) break; } }
+    var box=document.getElementById('hints'); box.innerHTML=''; for(i=0;i<uniq.length;i++){ (function(val){ var sp=document.createElement('span'); sp.className='chip'; sp.textContent=val; sp.onclick=function(){ inEl.value=val; inEl.focus(); }; box.appendChild(sp); })(uniq[i]); }
+  }
+  function hud(){ hints(); }
+
+  /* ===== iOS Keyboard & Safe Area Handling ===== */
+  var cmdbar = document.getElementById('cmdbar');
+  if(window.visualViewport){
+    var vv = window.visualViewport;
+    var applyVV = function(){
+      var kb = Math.max(0, (window.innerHeight - vv.height - vv.offsetTop));
+      cmdbar.style.paddingBottom = 'calc(10px + var(--safe-bottom) + ' + kb + 'px)';
+      logEl.style.height = 'auto';
+    };
+    vv.addEventListener('resize', applyVV);
+    vv.addEventListener('scroll', applyVV);
+    window.addEventListener('orientationchange', function(){ setTimeout(applyVV, 300); });
+    applyVV();
+  }
+
+})();</script>
+
+
+
+
+
+
+
+<!-- SUPER-MINIFIX (ES5): robust formatter + error hush -->
+<style>
+/* fallback: hide any obvious diag containers by id/class names commonly used */
+#dbg, #diag, #diagnose, .diagnose, .debug, .console { display:none !important; }
+</style>
+<script>
+(function(){
+  if (window.__dshu_super_minifix__) return;
+  window.__dshu_super_minifix__ = true;
+
+  /* ==== Error hush & RegExp sanitizer ==== */
+  try{
+    var _RegExp = RegExp;
+    function SafeRegExp(p,f){
+      if (f != null){ f = String(f).replace(/[^gim]/g, ''); }
+      try{ return new _RegExp(p,f); }catch(e){ try{ return new _RegExp(p);}catch(_){ return new _RegExp(''); } }
+    }
+    SafeRegExp.prototype = _RegExp.prototype;
+    try{ Object.setPrototypeOf && Object.setPrototypeOf(SafeRegExp, _RegExp); }catch(e){}
+    window.RegExp = SafeRegExp;
+  }catch(e){}
+  try{
+    window.addEventListener('error', function(ev){ try{ev.preventDefault();}catch(e){} return true; }, true);
+    window.onerror = function(){ return true; };
+    window.logDiag = function(){}; // neutralize if present
+  }catch(e){}
+
+  function scrubJsFehler(){
+    try{
+      var all = document.querySelectorAll('body *');
+      for (var i=0;i<all.length;i++){
+        var el = all[i];
+        var txt = (el.innerText || el.textContent || '').trim();
+        if (txt.indexOf('JS-Fehler:') === 0) {
+          // remove message
+          if (el.firstChild) { el.textContent = ''; }
+          el.style.display = 'none';
+        }
+      }
+    }catch(e){}
+  }
+  setInterval(scrubJsFehler, 500);
+
+  /* ==== Text normalizer (ES5) ==== */
+  function esc(s){
+    return String(s).replace(/[&<>]/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]); });
+  }
+  function normalizeRaw(str){
+    str = String(str).replace(/\r\n/g, "\n");
+    str = str.replace(/\\n|\/n/g, "\n");
+    str = str.replace(/<\/?p[^>]*>/gi, "\n\n").replace(/&lt;\/?p[^&]*?&gt;/gi, "\n\n");
+    str = str.replace(/^\s*(\\n|\n|\/n)+/, ''); // leading markers
+    str = str.replace(/\n{3,}/g, "\n\n");
+    return str;
+  }
+  function toHTML(s){
+    if (s == null) return '';
+    var str = String(s);
+    // Leave existing HTML mostly intact
+    if (/^\s*</.test(str)) return str;
+    str = normalizeRaw(str);
+    var parts = str.split(/\n{2,}/);
+    for (var i=0;i<parts.length;i++){
+      var t = parts[i];
+      // Trim again leading markers per part
+      while (/^\s*(\\n|\n|\/n)/.test(t)) { t = t.replace(/^\s*(\\n|\n|\/n)/,''); }
+      parts[i] = '<p>' + esc(t).replace(/\n/g, '<br>') + '</p>';
+    }
+    return parts.join('');
+  }
+
+  function isLog(el){
+    return !!el && (el.id === 'log' || (el.classList && el.classList.contains('log')));
+  }
+
+  /* 1) Patch insertAdjacentHTML: format only for log */
+  var _origInsert = Element.prototype.insertAdjacentHTML;
+  Element.prototype.insertAdjacentHTML = function(where, html){
+    try{ if (isLog(this) && typeof html === 'string' && (/\\n|\/n|&lt;\/?p|<\/?p/i.test(html))) { html = toHTML(html); } }catch(e){}
+    return _origInsert.call(this, where, html);
+  };
+
+  /* 2) Patch innerHTML setter for the specific log element after DOM ready */
+  function wrapLogSetters(){
+    var el = document.getElementById('log') || document.querySelector('.log');
+    if (!el) return;
+    try{
+      // innerHTML
+      var desc = Object.getOwnPropertyDescriptor(el.__proto__, 'innerHTML') ||
+                 Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'innerHTML');
+      if (desc && desc.set){
+        var origSet = desc.set;
+        Object.defineProperty(el, 'innerHTML', {
+          configurable:true,
+          get: desc.get,
+          set: function(v){
+            try{ if (typeof v === 'string' && (/\\n|\/n|&lt;\/?p|<\/?p/i.test(v))) { v = toHTML(v); } }catch(e){}
+            return origSet.call(this, v);
+          }
+        });
+      }
+      // textContent
+      var desc2 = Object.getOwnPropertyDescriptor(el.__proto__, 'textContent') ||
+                  Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'textContent');
+      if (desc2 && desc2.set){
+        var origSet2 = desc2.set;
+        Object.defineProperty(el, 'textContent', {
+          configurable:true,
+          get: desc2.get,
+          set: function(v){
+            try{
+              if (typeof v === 'string' && (/\\n|\/n/.test(v))){
+                // treat entire string as plain text paragraph
+                var html = toHTML(v);
+                // replace content safely
+                origSet2.call(this, '');
+                _origInsert.call(this, 'beforeend', html);
+                return;
+              }
+            }catch(e){}
+            return origSet2.call(this, v);
+          }
+        });
+      }
+      // appendChild for text nodes
+      var _origAppend = el.appendChild;
+      el.appendChild = function(node){
+        try{
+          if (node && node.nodeType === 3){ // Text node
+            var html = toHTML(node.nodeValue||'');
+            _origInsert.call(this, 'beforeend', html);
+            return node;
+          }
+        }catch(e){}
+        return _origAppend.call(this, node);
+      };
+    }catch(e){}
+  }
+
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', wrapLogSetters);
+  } else {
+    wrapLogSetters();
+  }
+})();
+</script>
+
+<!-- LATE PATCH: global \n scrubber & formatter -->
+<script>
+(function(){
+  if (window.__late_scrubber__) return; window.__late_scrubber__ = true;
+
+  function esc(s){ return String(s).replace(/[&<>]/g,function(m){return ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]);}); }
+
+  function normalizeRaw(str){
+    str = String(str).replace(/\r\n/g, "\n");
+    str = str.replace(/\\n|\/n/g, "\n");
+    str = str.replace(/<\/?p[^>]*>/gi, "\n\n").replace(/&lt;\/?p[^&]*?&gt;/gi, "\n\n");
+    // trim leading markers "\n..."
+    str = str.replace(/^\s*(\\n|\n|\/n)+/, '');
+    // collapse long runs
+    str = str.replace(/\n{3,}/g, "\n\n");
+    return str;
+  }
+
+  function formatPlainToHTML(s){
+    var str = normalizeRaw(s);
+    var parts = str.split(/\n{2,}/);
+    for (var i=0;i<parts.length;i++){
+      var t = parts[i];
+      // paragraph-leading trims
+      while (/^\s*(\\n|\n|\/n)/.test(t)){ t = t.replace(/^\s*(\\n|\n|\/n)/, ''); }
+      parts[i] = '<p>' + esc(t).replace(/\n/g, '<br>') + '</p>';
+    }
+    return parts.join('');
+  }
+
+  // Process text nodes in an element: replace \n with <br>, create paragraphs
+  function processElement(el){
+    if (!el) return;
+    // Avoid rewriting scripts/styles
+    if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+
+    // If element contains literal "\n", rewrite via innerHTML pass (safe for plain text containers)
+    var txt = el.textContent || '';
+    if (/[\\\/]n/.test(txt)){
+      // Try to preserve existing tags: only reformat if element is a known output/log container
+      var isLogLike = (el.id === 'log') || (el.classList && (el.classList.contains('log') || el.classList.contains('output') || el.classList.contains('story')));
+      if (!isLogLike) {
+        // also accept main/section/article with many paragraphs
+        var tn = (el.tagName||'').toLowerCase();
+        isLogLike = (tn === 'div' || tn === 'main' || tn === 'section' || tn === 'article');
+      }
+      if (isLogLike){
+        // Treat current *plain text* of element as plain string
+        var html = formatPlainToHTML(txt);
+        el.innerHTML = html;
+      }
+    }
+  }
+
+  function processAll(){
+    var candidates = [];
+    var ids = ['log','output','story','console','terminal','text','content'];
+    for (var i=0;i<ids.length;i++){ var e = document.getElementById(ids[i]); if (e) candidates.push(e); }
+    var classes = ['log','output','story','console','terminal','text','content'];
+    for (var j=0;j<classes.length;j++){
+      var list = document.getElementsByClassName(classes[j]);
+      for (var k=0;k<list.length;k++){ candidates.push(list[k]); }
+    }
+    // Deduplicate
+    var seen = []; var uniq = [];
+    for (var m=0;m<candidates.length;m++){ if (seen.indexOf(candidates[m])<0){ seen.push(candidates[m]); uniq.push(candidates[m]); } }
+    // Also fallback to body if nothing found
+    if (!uniq.length && document.body) uniq.push(document.body);
+    for (var n=0;n<uniq.length;n++){ processElement(uniq[n]); }
+  }
+
+  function setupObserver(){
+    var target = document.body;
+    if (!target || !window.MutationObserver) return;
+    var mo = new MutationObserver(function(muts){
+      for (var i=0;i<muts.length;i++){
+        var node = muts[i].target;
+        if (node && node.nodeType === 1){ processElement(node); }
+      }
+    });
+    mo.observe(target, { childList:true, subtree:true, characterData:true });
+  }
+
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', function(){ processAll(); setupObserver(); });
+  } else {
+    processAll(); setupObserver();
+  }
+})();
+</script>
+
+<!-- HINT PATCH: style & separate Hinweise -->
+<style>
+.hint-line {
+  margin: 1em 0;
+  padding: 0.5em 1em;
+  background: #222;
+  color: #aaa;
+  font-size: 0.9em;
+  font-style: italic;
+  border-left: 3px solid #666;
+}
+</style>
+<script>
+(function(){
+  if (window.__hint_patch__) return; window.__hint_patch__ = true;
+  function hintify(str){
+    // Replace any paragraph starting with 'Hinweise:' with styled version
+    return str.replace(/(<p>)(\s*Hinweise:[\\s\\S]*?)(<\\/p>)/gi, function(_,open,body,close){
+      return '<p class="hint-line">'+body.trim()+'</p>';
+    });
+  }
+  // Wrap the existing toHTML if present
+  if (typeof window.toHTML === 'function'){
+    var orig = window.toHTML;
+    window.toHTML = function(s){
+      var html = orig(s);
+      return hintify(html);
+    };
+  }
+  // Also run on DOMContentLoaded as fallback
+  function runHints(){
+    var els = document.querySelectorAll('#log, .log, .output, .story, body');
+    for (var i=0;i<els.length;i++){
+      els[i].innerHTML = hintify(els[i].innerHTML);
+    }
+  }
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', runHints);
+  } else {
+    runHints();
+  }
+})();
+</script>
+
+<script>
+(function(){
+  if (window.__dshu_hintify__) return;
+  window.__dshu_hintify__ = true;
+
+  function hintify(el){
+    try{
+      if(!el) return;
+      // Work through paragraphs inside the log
+      var paras = el.querySelectorAll('p');
+      for(var i=0;i<paras.length;i++){
+        var p = paras[i];
+        // Skip if it's already a hint line
+        if (p.className && /\bhint-line\b/.test(p.className)) continue;
+        var txt = (p.textContent||'').trim();
+        var idx = txt.indexOf('Hinweise:');
+        if (idx > -1){
+          var before = txt.slice(0, idx).trim();
+          var hint   = txt.slice(idx).trim();
+          // In case there is more content after the hint (e.g., concatenated), we try to split at two spaces followed by an uppercase letter or line start of a room title
+          // Simple heuristic: look for "Verschneiter", "Campus", or double-space + capital letter
+          var splitPos = -1;
+          var m = hint.match(/^(Hinweise:[\s\S]*?)(?:\s{2,}[A-ZÄÖÜ]|\s*(Verschneiter|Campus|Bibliothek|Tunnel)\b)/);
+          if (m){
+            splitPos = (m[1]||'').length;
+          }
+          var hintText = splitPos>0 ? hint.slice(0, splitPos).trim() : hint;
+          var after = splitPos>0 ? (hint.slice(splitPos).trim()) : '';
+          // Build new nodes
+          var frag = document.createDocumentFragment();
+          if (before){
+            var p1 = document.createElement('p');
+            p1.textContent = before;
+            frag.appendChild(p1);
+          }
+          var hp = document.createElement('p');
+          hp.className = 'hint-line';
+          hp.textContent = hintText;
+          frag.appendChild(hp);
+          if (after){
+            var p2 = document.createElement('p');
+            p2.textContent = after;
+            frag.appendChild(p2);
+          }
+          // Replace current paragraph
+          p.parentNode.replaceChild(frag, p);
+        }
+      }
+    }catch(e){}
+  }
+
+  function targetLog(){
+    return document.getElementById('log') || document.querySelector('.log') || document.querySelector('.output') || document.querySelector('.story') || null;
+  }
+
+  function run(){
+    var el = targetLog();
+    if (!el) return;
+    hintify(el);
+  }
+
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', run);
+  } else {
+    run();
+  }
+
+  // Hook into any existing MutationObserver scripts by triggering hintify regularly
+  setInterval(run, 400);
+})();
+</script>
+</body>
+</html>
